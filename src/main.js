@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
-import { PHASE, projects, chapters } from './config.js';
+import { PHASE, HALL, CASTLE, projects, chapters } from './config.js';
 import { createWorld } from './scene/world.js';
 import { createRig } from './rig/camera-rig.js';
 import { createModal } from './ui/modal.js';
@@ -85,39 +85,53 @@ function boot() {
     railBtns.forEach((b, i) => { if (p >= parseFloat(b.dataset.p) - 0.01) on = i; });
     railBtns.forEach((b, i) => b.classList.toggle('is-on', i === on));
   };
-  document.querySelector('[data-goto="gallery"]').addEventListener('click', () => scrollToP(PHASE.orbit[0] + 0.8 / N * (PHASE.orbit[1] - PHASE.orbit[0]), 5));
+  document.querySelector('[data-goto="gallery"]').addEventListener('click', () => scrollToP(PHASE.orbit[0] + 0.5 / N * (PHASE.orbit[1] - PHASE.orbit[0]), 5));
 
-  // ── gallery HUD ──
+  // ── cinema HUD: titles above thumbnails ──
   const g = $('galleryHud');
   g.hidden = false;
-  const dots = $('gDots');
-  const frameP = (i) => PHASE.orbit[0] + ((i + 0.85) / N) * (PHASE.orbit[1] - PHASE.orbit[0]);
+  const strip = $('gStrip');
+  const frameP = (i) => PHASE.orbit[0] + ((i + 0.5) / N) * (PHASE.orbit[1] - PHASE.orbit[0]);
   projects.forEach((p, i) => {
-    const d = document.createElement('button');
-    d.type = 'button'; d.setAttribute('aria-label', `Go to ${p.title}`);
-    d.addEventListener('click', () => scrollToP(frameP(i), 2.2));
-    dots.appendChild(d);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.setAttribute('aria-label', `${p.client} — ${p.title}`);
+    b.innerHTML = `<span class="tile__t"></span><span class="tile__img"><b>${String(i + 1).padStart(2, '0')}</b></span>`;
+    b.querySelector('.tile__t').textContent = p.client;
+    if (p.poster) {
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => b.querySelector('.tile__img').prepend(img);
+      img.src = p.poster;
+    }
+    b.addEventListener('click', () => scrollToP(frameP(i), 1.6));
+    strip.appendChild(b);
   });
   let shown = -2;
   const galleryUpdate = (active, p) => {
-    g.classList.toggle('is-on', p >= PHASE.orbit[0] + 0.004);
+    g.classList.toggle('is-on', p >= PHASE.flight[1] - 0.045);
     if (active === shown) return;
     shown = active;
     const idx = Math.max(0, active);
-    const pr = projects[idx];
     $('gCount').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
-    $('gTitle').textContent = pr.client;
-    $('gSub').textContent = pr.title === pr.client ? pr.kind : `${pr.title} — ${pr.kind}`;
-    [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === idx));
-    gsap.fromTo([$('gTitle'), $('gSub')], { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'power3.out' });
+    [...strip.children].forEach((d, i) => {
+      d.classList.toggle('is-on', i === idx);
+      if (i === idx) d.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
   };
   const step = (dir) => {
     const cur = Math.max(0, rig.state.active);
     const next = clamp(cur + dir, 0, N - 1);
-    scrollToP(frameP(next), 2.2);
+    if (next !== cur) scrollToP(frameP(next), 1.6);
   };
   $('gPrev').addEventListener('click', () => step(-1));
   $('gNext').addEventListener('click', () => step(1));
+
+  // dark UI once we are inside the castle
+  let dark = false;
+  const darkUpdate = () => {
+    const d = camera.position.z < CASTLE.z + HALL.outer - 1.5;
+    if (d !== dark) { dark = d; document.body.classList.toggle('is-dark', d); document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0b0c10' : '#ffffff'); }
+  };
 
   // ── modal ──
   const modal = createModal({
@@ -133,7 +147,6 @@ function boot() {
     gsap.to(rig.state.focus, { amount: 1, duration: 1.0, ease: 'power3.inOut' });
     gsap.delayedCall(0.55, () => modal.open(projects[i], i, N));
   };
-  $('gOpen').addEventListener('click', () => openProject(Math.max(0, rig.state.active)));
 
   // ── pointer: parallax + frame picking ──
   const qx = gsap.quickTo(rig.pointer, 'x', { duration: 0.9, ease: 'power3.out' });
@@ -144,9 +157,17 @@ function boot() {
   const inGallery = () => state.p >= PHASE.orbit[0] - 0.005;
   const pick = () => {
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(frames.userData.cards, false)[0];
-    return hit ? hit.object.userData.projectIndex : -1;
+    return ray.intersectObjects(frames.userData.cards, false).length ? frames.userData.current() : -1;
   };
+  let drag = null, moved = false;
+  window.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = false; });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 10) moved = true;
+    if (inGallery() && !modal.isOpen && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+    drag = null;
+  });
   window.addEventListener('pointermove', (e) => {
     ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     qx(ndc.x); qy(ndc.y);
@@ -159,7 +180,7 @@ function boot() {
     }
   });
   window.addEventListener('click', (e) => {
-    if (!inGallery() || modal.isOpen || e.target.closest('button, a, .gallery, .modal')) return;
+    if (moved || !inGallery() || modal.isOpen || e.target.closest('button, a, .cinema, .modal')) return;
     ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     const h = pick();
     if (h >= 0) openProject(h);
@@ -189,6 +210,7 @@ function boot() {
     capUpdate(p);
     railUpdate(p);
     galleryUpdate(active, p);
+    darkUpdate();
     hint.style.opacity = p < 0.012 ? 1 : 0;
     if (hover >= 0 && !inGallery()) { hover = -1; frames.userData.setHover(-1); document.body.style.cursor = ''; }
   });

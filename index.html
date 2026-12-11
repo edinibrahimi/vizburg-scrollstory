@@ -37,23 +37,19 @@
     <button type="button" data-p="0.0"><b>Station</b></button>
     <button type="button" data-p="0.095"><b>The ride</b></button>
     <button type="button" data-p="0.56"><b>Castle</b></button>
-    <button type="button" data-p="0.77"><b>Gallery</b></button>
+    <button type="button" data-p="0.77"><b>Cinema</b></button>
   </nav>
 
   <div class="hint" id="hint"><span>Scroll</span><i></i></div>
 
-  <section class="gallery" id="galleryHud" aria-label="Project gallery" hidden>
-    <div class="gallery__meta">
-      <span class="gallery__count" id="gCount">01 / 06</span>
-      <h2 class="gallery__title" id="gTitle">Project</h2>
-      <p class="gallery__sub" id="gSub"></p>
-    </div>
-    <div class="gallery__ctrl">
+  <section class="cinema" id="galleryHud" aria-label="Projects" hidden>
+    <div class="cinema__bar">
+      <span class="cinema__count" id="gCount">01 / 06</span>
       <button type="button" class="round" id="gPrev" aria-label="Previous project">←</button>
-      <div class="dots" id="gDots"></div>
+      <div class="cinema__strip" id="gStrip"></div>
       <button type="button" class="round" id="gNext" aria-label="Next project">→</button>
+      <span class="cinema__hint">Swipe · click to play</span>
     </div>
-    <button type="button" class="pill pill--solid" id="gOpen">Open project <i>↗</i></button>
   </section>
 
   <!-- Video / project modal -->

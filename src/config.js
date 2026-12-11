@@ -12,17 +12,17 @@ export const CASTLE = {
   moatBed: -8,
 };
 
-/** Great hall that holds the project frames */
+/** Great hall = a dark cinema. +z is the entrance, the big screen is on the far wall. */
 export const HALL = {
   outer: 28,         // keep outer radius
   inner: 26,         // hall radius
   height: 46,
-  orbit: 11,         // radius of the camera orbit inside the hall
-  eye: 11.5,         // camera height in the hall
-  frameY: 13,
-  frameW: 11.5,
-  frameH: 6.5,
   doorHalfAngle: 0.125,
+  screen: { w: 22, y: 9.8, z: -22.2 },          // big display (centre), castle-local
+  seatRows: [{ r: 9.4, rise: 0 }, { r: 12.8, rise: 0.9 }],  // radius around the screen, platform height
+  seatArc: [0.2, 1.38],                          // seat angles (rad) either side of the centre aisle
+  aisle: 2.5,                                    // half-width of the centre aisle
+  cam: { y: 5.4, z: -2.8, zNarrow: 13 },         // viewer position (castle-local)
 };
 
 /** Clicking a frame opens the modal and starts the full video (with sound) straight away. */
@@ -55,7 +55,10 @@ export const SCROLL_VH = 1500;
 //  shape       wireframe sculpture fallback:
 //              torusKnot | icosa | torus | diamond | capsule | sphere | dodeca | cone
 // ─────────────────────────────────────────────────────────────
-export const projects = [
+/** public/ files must resolve relative to the page so the site also works in a sub-folder (GitHub Pages). */
+const asset = (u) => new URL(u.replace(/^\//, ''), document.baseURI).href;
+
+const _projects = [
   {
     id: 'besi',
     client: 'Besi',
@@ -123,6 +126,8 @@ export const projects = [
     shape: 'sphere',
   },
 ];
+export const projects = _projects.map((p) => ({ ...p, poster: p.poster && asset(p.poster), preview: p.preview && asset(p.preview) }));
+
 
 /** Narrative captions that fade in/out along the scroll. [from, to] in 0–1 */
 export const chapters = [
@@ -133,5 +138,5 @@ export const chapters = [
   { at: [0.33, 0.40], kicker: '03 — Speed', title: 'Faster.', text: '', pos: 'left' },
   { at: [0.44, 0.525], kicker: '04 — Arrival', title: 'Our castle<br/>awaits.', text: '', pos: 'right' },
   { at: [0.575, 0.65], kicker: '05 — The moat', title: 'Cross the bridge.', text: 'Water, simulated in real time.', pos: 'left' },
-  { at: [0.67, 0.735], kicker: '06 — Inside', title: 'Our best work,<br/>framed.', text: '', pos: 'right' },
+  { at: [0.67, 0.735], kicker: '06 — Inside', title: 'Take a seat.<br/>Showtime.', text: '', pos: 'right' },
 ];

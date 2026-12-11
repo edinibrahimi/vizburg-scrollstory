@@ -4,8 +4,6 @@ import { Builder } from './wire.js';
 
 const TAU = Math.PI * 2;
 
-/** angle (rad) of frame k out of n; 0 = door (+z), π = opposite the door */
-export const frameAngle = (k, n) => Math.PI + ((k + 0.5) * TAU) / n;
 
 function tower(B, x, z, r, h, roof, grid = 5) {
   B.cyl(x, 0, z, r, r, h, 20, { grid });
@@ -45,7 +43,7 @@ function house(B, cx, cz, w, d, h, roofH) {
   B.strip([a, r0, e]); B.strip([b, r1, c]);
 }
 
-export function buildCastle(nFrames) {
+export function buildCastle() {
   const g = new THREE.Group();
   g.position.set(0, 0, CASTLE.z);
   const W = CASTLE.wall;
@@ -84,10 +82,8 @@ export function buildCastle(nFrames) {
   const gap = HALL.doorHalfAngle;
   const segs = 56;
   B.cyl(0, 0, 0, Ro, Ro, H, segs, { a0: gap, a1: TAU - gap, grid: 5 });
-  B.cyl(0, 0, 0, Ri, Ri, H, segs, { a0: gap, a1: TAU - gap, grid: 4 });
   // door lintel (above y=15)
   B.cyl(0, 15, 0, Ro, Ro, H - 15, 6, { a0: -gap, a1: gap, grid: 5 });
-  B.cyl(0, 15, 0, Ri, Ri, H - 15, 6, { a0: -gap, a1: gap, grid: 4 });
   // door jambs
   for (const s of [-1, 1]) {
     const a = s * gap;
@@ -118,37 +114,6 @@ export function buildCastle(nFrames) {
     doorArch.push([(Ro + 0.2) * Math.sin(a), 15 + Math.sin((i / 18) * Math.PI) * 4.5, (Ro + 0.2) * Math.cos(a)]);
   }
   B.strip(doorArch);
-
-  // ── hall interior ──
-  B.disc(0, 0.06, 0, Ri, 8, 40);
-  // star inlay
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * TAU, b = ((k + 5) / 16) * TAU;
-    B.line([9 * Math.sin(a), 0.07, 9 * Math.cos(a)], [9 * Math.sin(b), 0.07, 9 * Math.cos(b)]);
-  }
-  // cornices
-  for (const [y, rr] of [[24, Ri - 0.06], [24.7, Ri - 0.06], [32, Ri - 0.06], [4, Ri - 0.06]]) {
-    const pts = [];
-    for (let i = 0; i <= 96; i++) {
-      const a = (i / 96) * TAU;
-      if (Math.abs(((a + Math.PI) % TAU) - Math.PI) < gap + 0.01) { pts.push(null); continue; }
-      pts.push([rr * Math.sin(a), y, rr * Math.cos(a)]);
-    }
-    for (let i = 0; i < pts.length - 1; i++) if (pts[i] && pts[i + 1]) B.line(pts[i], pts[i + 1]);
-  }
-  // lancet windows between the frames
-  const lw = 0.075;
-  for (let j = 0; j < nFrames; j++) {
-    const gAng = Math.PI + (j * TAU) / nFrames;
-    const P = (da, y) => { const a = gAng + da; return [(Ri - 0.08) * Math.sin(a), y, (Ri - 0.08) * Math.cos(a)]; };
-    if (Math.abs(((gAng + Math.PI) % TAU) - Math.PI) < gap + 0.12) continue; // skip door gap
-    B.strip([P(-lw, 6), P(-lw, 26), P(0, 36), P(lw, 26), P(lw, 6)]);
-    B.line(P(0, 6), P(0, 36));
-    B.line(P(-lw, 20), P(lw, 20));
-    B.strip([P(-lw * 0.5, 26), P(0, 31), P(lw * 0.5, 26)]);
-    // pilaster lines
-    for (const s of [-1, 1]) B.line(P(s * 0.17, 0), P(s * 0.17, 40));
-  }
 
   // ── courtyard ──
   const cy = W - 4;
@@ -234,4 +199,93 @@ function buildRoad() {
     B.box(x, 6.6, z, 1, 1.2, 1, { fill: true });
   }
   return B.build();
+}
+
+/** Dark, inverted cinema interior: black fill, white lines. */
+const HALL_INK = 0xf2f4f8;
+const hallFill = new THREE.MeshBasicMaterial({ color: 0x0b0c10, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const hallLine = new THREE.LineBasicMaterial({ color: HALL_INK, transparent: true, opacity: 0.55, fog: false });
+const hallLineDim = new THREE.LineBasicMaterial({ color: HALL_INK, transparent: true, opacity: 0.22, fog: false });
+
+export function buildHall() {
+  const g = new THREE.Group();
+  g.position.set(0, 0, CASTLE.z);
+  const Ri = HALL.inner, H = HALL.height, gap = HALL.doorHalfAngle;
+  const S = HALL.screen;
+  const B = new Builder();   // main structure
+  const D = new Builder();   // dim detail lines (fills are in B)
+
+  // walls
+  B.cyl(0, 0, 0, Ri, Ri, H, 56, { a0: gap, a1: TAU - gap, grid: 5 });
+  B.cyl(0, 15, 0, Ri, Ri, H - 15, 6, { a0: -gap, a1: gap, grid: 5 });
+  // floor
+  B.disc(0, 0.06, 0, Ri, 10, 40);
+  // ceiling dome
+  B.sphere(0, H, 0, Ri, 40, 9, { phi0: 0, phi1: Math.PI / 2, ry: 12 });
+  // cornices
+  for (const y of [4, 24, 24.7, 32]) {
+    const pts = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * TAU;
+      if (Math.abs(((a + Math.PI) % TAU) - Math.PI) < gap + 0.01) { pts.push(null); continue; }
+      pts.push([(Ri - 0.06) * Math.sin(a), y, (Ri - 0.06) * Math.cos(a)]);
+    }
+    for (let i = 0; i < pts.length - 1; i++) if (pts[i] && pts[i + 1]) D.line(pts[i], pts[i + 1]);
+  }
+  // lancet windows (skip the door and the screen)
+  const lw = 0.075, nWin = 12;
+  for (let j = 0; j < nWin; j++) {
+    const gAng = (j * TAU) / nWin;
+    const dd = Math.abs(((gAng + Math.PI) % TAU) - Math.PI);
+    if (dd < gap + 0.14 || Math.abs(gAng - Math.PI) < 0.62) continue;
+    const P = (da, y) => { const a = gAng + da; return [(Ri - 0.08) * Math.sin(a), y, (Ri - 0.08) * Math.cos(a)]; };
+    B.strip([P(-lw, 6), P(-lw, 26), P(0, 36), P(lw, 26), P(lw, 6)]);
+    B.line(P(0, 6), P(0, 36));
+    B.line(P(-lw, 20), P(lw, 20));
+    for (const s of [-1, 1]) D.line(P(s * 0.17, 0), P(s * 0.17, 40));
+  }
+
+  // aisle carpet (entrance → screen)
+  const ax = HALL.aisle;
+  for (const s of [-1, 1]) B.line([s * ax, 0.1, Ri - 1], [s * ax, 0.1, S.z + 4.5]);
+  for (let z = Ri - 3; z > S.z + 5; z -= 2.2) D.line([-ax, 0.1, z], [ax, 0.1, z]);
+
+  // stage + screen bezel
+  const sw = S.w, sh = S.w * 9 / 16;
+  B.box(0, 0.45, S.z - 0.2, sw + 9, 0.9, 5.4, { fill: true });
+  B.box(0, S.y, S.z - 0.35, sw + 1.4, sh + 1.4, 0.5, { fill: true });
+  B.strip([[-sw / 2 - 0.05, S.y - sh / 2 - 0.05, S.z + 0.002], [sw / 2 + 0.05, S.y - sh / 2 - 0.05, S.z + 0.002], [sw / 2 + 0.05, S.y + sh / 2 + 0.05, S.z + 0.002], [-sw / 2 - 0.05, S.y + sh / 2 + 0.05, S.z + 0.002]], true);
+
+  // seats
+  const seat = (x, y, z, yaw) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    // local (lx, lz) → world; local +z faces the screen
+    const at = (lx, ly, lz, w, h, d) => B.box(x + lx * c + lz * s, y + ly, z - lx * s + lz * c, w, h, d, { fill: true, yaw });
+    at(0, 0.95, 0, 1.45, 0.34, 1.25);          // cushion
+    at(0, 1.95, -0.55, 1.45, 1.55, 0.28);      // back
+    for (const sx of [-0.78, 0.78]) at(sx, 1.35, -0.05, 0.14, 0.5, 1.15); // armrests
+    at(0, 0.45, -0.1, 0.5, 0.9, 0.5);           // pedestal
+  };
+  const arcStep = (r) => 1.62 / r;
+  HALL.seatRows.forEach(({ r, rise }) => {
+    const aisleA = Math.asin(Math.min(0.99, HALL.aisle / r)) + 0.5 * arcStep(r);
+    const aMax = HALL.seatArc[1];
+    for (const sign of [-1, 1]) {
+      for (let a = aisleA; a <= aMax; a += arcStep(r)) {
+        const phi = sign * a;
+        const x = r * Math.sin(phi), z = S.z + r * Math.cos(phi);
+        seat(x, rise, z, phi + Math.PI);
+      }
+    }
+    // riser platform under the row
+    if (rise > 0) {
+      const pts = [];
+      for (let k = 0; k <= 48; k++) { const a = -HALL.seatArc[1] + (k / 48) * 2 * HALL.seatArc[1]; if (Math.abs(r * Math.sin(a)) < HALL.aisle - 0.1) { pts.push(null); continue; } pts.push([(r + 0.9) * Math.sin(a), rise, S.z + (r + 0.9) * Math.cos(a)]); }
+      for (let k = 0; k < pts.length - 1; k++) if (pts[k] && pts[k + 1]) B.line(pts[k], pts[k + 1]);
+    }
+  });
+
+  g.add(B.build({ fillMaterial: hallFill, material: hallLine }));
+  g.add(D.build({ fillMaterial: hallFill, material: hallLineDim }));
+  return g;
 }

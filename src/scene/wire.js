@@ -51,14 +51,19 @@ export class Builder {
   }
 
   /** Axis-aligned box. grid = spacing of masonry-style lines on the side faces. */
-  box(cx, cy, cz, w, h, d, { grid = 0, fill = true, top = false } = {}) {
+  box(cx, cy, cz, w, h, d, { grid = 0, fill = true, top = false, yaw = 0 } = {}) {
     const x0 = cx - w / 2, x1 = cx + w / 2;
     const y0 = cy - h / 2, y1 = cy + h / 2;
     const z0 = cz - d / 2, z1 = cz + d / 2;
-    const p = [
+    let p = [
       [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
       [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
     ];
+    if (yaw) {
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      p = p.map(([x, y, z]) => { const dx = x - cx, dz = z - cz; return [cx + dx * c + dz * sn, y, cz - dx * sn + dz * c]; });
+      grid = 0; top = false;
+    }
     const e = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
     for (const [a, b] of e) this.line(p[a], p[b]);
     if (fill) {

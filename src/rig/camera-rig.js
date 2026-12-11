@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CASTLE, HALL, PHASE, projects } from '../config.js';
 import { EYE_LOCAL } from '../scene/coaster.js';
-import { frameAngle } from '../scene/castle.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -88,14 +87,12 @@ export function createRig(world) {
   // flight path (world)
   const endPose = track.at(m.end, {});
   const eyeEnd = eyeFromPose(endPose, new THREE.Vector3());
-  /** radius of the camera orbit — pulled back on tall/narrow screens so frames still fit */
-  const orbitR = () => {
-    const portrait = clamp((1 - camera.aspect) / 0.55);
-    return lerp(HALL.orbit, -7, portrait);
-  };
+  /** viewer position in the cinema — pulled back on tall/narrow screens so the whole screen fits */
+  const camZ = () => lerp(HALL.cam.z, HALL.cam.zNarrow, clamp((1 - camera.aspect) / 0.55));
+  const screenTarget = new THREE.Vector3(0, HALL.screen.y - 1.6, zc + HALL.screen.z);
   let flightP, flightL;
   function buildFlight() {
-  const orbitStart = new THREE.Vector3(0, HALL.eye, zc - orbitR());
+  const orbitStart = new THREE.Vector3(0, HALL.cam.y, zc + camZ());
   flightP = new THREE.CatmullRomCurve3([
     eyeEnd,
     new THREE.Vector3(0, 15, -568),
@@ -105,7 +102,8 @@ export function createRig(world) {
     new THREE.Vector3(0, 8.6, -646),
     new THREE.Vector3(0, 9, -664),
     new THREE.Vector3(0, 9.6, -690),
-    new THREE.Vector3(0, 11, -705),
+    new THREE.Vector3(0, 8.4, -705),
+    new THREE.Vector3(0, 6.2, zc + 14),
     orbitStart,
   ], false, 'centripetal');
   flightL = new THREE.CatmullRomCurve3([
@@ -116,17 +114,16 @@ export function createRig(world) {
     new THREE.Vector3(8, -4, -646),
     new THREE.Vector3(0, 10, -680),
     new THREE.Vector3(0, 10, -705),
-    new THREE.Vector3(0, 11, -735),
-    new THREE.Vector3(0, 11.5, -750),
-    orbitStart.clone().add(new THREE.Vector3(0, 0, -20)),
+    new THREE.Vector3(0, 9.5, zc - 6),
+    new THREE.Vector3(0, 9.4, zc - 16),
+    screenTarget.clone(),
+    screenTarget.clone(),
   ], false, 'centripetal');
   }
   buildFlight();
   window.addEventListener('resize', buildFlight);
 
   // orbit
-  const yaws = [Math.PI];
-  for (let k = 0; k < N; k++) yaws.push(frameAngle(k, N));
 
   const up = new THREE.Vector3(0, 1, 0);
   const lookTarget = new THREE.Vector3();
@@ -194,34 +191,14 @@ export function createRig(world) {
       aim(pos, lookTarget, up, -px * lerp(0.1, 0.12, inside), py * 0.07);
       fovTarget = 62;
     } else {
-      // ── glide frame to frame inside the great hall ──
+      // ── seated in the cinema: scroll steps through the projects on the big screen ──
       const u = range(p, PHASE.orbit);
-      const f = clamp(u * N, 0, N - 1e-6);
-      const i = Math.floor(f);
-      const fr = f - i;
-      const e = sstep(0.0, 0.55, fr);
-      const yaw0 = yaws[i], yaw1 = yaws[i + 1];
-      let yaw = angLerp(yaw0, yaw1, e);
-      active = e > 0.5 ? i : i - 1;
-      if (u >= 1) active = N - 1;
-      const R = orbitR();
-      pos.set(
-        R * Math.sin(yaw),
-        HALL.eye + Math.sin(u * Math.PI * 2 * N) * 0.18,
-        zc + R * Math.cos(yaw),
-      );
-      // click-to-focus dolly
+      active = Math.min(N - 1, Math.floor(u * N));
       const fc = state.focus;
-      let look = yaw;
-      if (fc.amount > 0.001 && fc.idx >= 0) {
-        look = angLerp(yaw, frameAngle(fc.idx, N), fc.amount * 0.9);
-      }
-      const dir = tmpA.set(Math.sin(look), 0, Math.cos(look));
-      pos.addScaledVector(dir, fc.amount * 6.5);
-      const target = tmpB.copy(pos).addScaledVector(dir, 20);
-      target.y = HALL.eye + 0.4;
-      aim(pos, target, up, -px * 0.12, py * 0.07);
-      fovTarget = 56 - fc.amount * 4;
+      pos.set(0, HALL.cam.y + Math.sin(performance.now() * 0.0004) * 0.04, zc + camZ());
+      pos.z += (HALL.screen.z - HALL.cam.z) * 0.0 + (-fc.amount * 6.5);
+      aim(pos, screenTarget, up, -px * 0.1, py * 0.06);
+      fovTarget = 54 - fc.amount * 5;
     }
 
     // portrait screens need a wider vertical fov

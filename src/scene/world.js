@@ -3,7 +3,7 @@ import { CASTLE, projects } from '../config.js';
 import { buildTerrain } from './terrain.js';
 import { buildSculptures, buildForest } from './props.js';
 import { buildTrack, buildTrackMesh, buildStations, buildTrain } from './coaster.js';
-import { buildCastle } from './castle.js';
+import { buildCastle, buildHall } from './castle.js';
 import { buildWater } from './water.js';
 import { buildFrames } from './frames.js';
 
@@ -26,12 +26,13 @@ export function createWorld(canvas) {
   const train = buildTrain(3);
   const sculptures = buildSculptures();
   const forest = buildForest(track.xz);
-  const castle = buildCastle(projects.length);
+  const castle = buildCastle();
+  const hall = buildHall();
   const water = buildWater();
   const frames = buildFrames(projects);
   frames.position.set(0, 0, CASTLE.z);
 
-  scene.add(terrain, trackMesh, stations, train.group, sculptures, forest, castle, water, frames);
+  scene.add(terrain, trackMesh, stations, train.group, sculptures, forest, castle, hall, water, frames);
   train.place(track, track.markers.start);
 
   function resize() {
