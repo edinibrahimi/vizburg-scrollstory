@@ -52,25 +52,13 @@
     </div>
   </section>
 
-  <!-- Video / project modal -->
+  <!-- Theatre-mode video player -->
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-hidden="true">
     <div class="modal__backdrop" data-close></div>
+    <button type="button" class="modal__close" data-close aria-label="Close">Close <i>✕</i></button>
+    <p class="modal__title" id="mTitle"></p>
     <div class="modal__panel">
-      <button type="button" class="modal__close" data-close aria-label="Close">Close <i>✕</i></button>
-      <div class="modal__media">
-        <div class="modal__stage" id="mMedia">
-          <div class="modal__poster" id="mPoster"></div>
-          <button type="button" class="modal__play" id="mPlay" aria-label="Play video"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
-        </div>
-      </div>
-      <div class="modal__info">
-        <p class="modal__kicker" id="mKicker"></p>
-        <h3 class="modal__title" id="mTitle"></h3>
-        <p class="modal__desc" id="mDesc"></p>
-        <dl class="modal__meta" id="mMeta"></dl>
-        <div class="modal__tags" id="mTags"></div>
-        <button type="button" class="pill pill--solid modal__cta" id="mPlay2">Play video <i>▶</i></button>
-      </div>
+      <div class="modal__stage" id="mMedia"></div>
     </div>
   </div>
 

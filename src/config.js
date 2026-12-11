@@ -25,8 +25,6 @@ export const HALL = {
   cam: { y: 5.4, z: -2.8, zNarrow: 13 },         // viewer position (castle-local)
 };
 
-/** Clicking a frame opens the modal and starts the full video (with sound) straight away. */
-export const AUTOPLAY_ON_OPEN = true;
 
 /** Scroll timeline (0 → 1). Everything in the rig is driven from these. */
 export const PHASE = {

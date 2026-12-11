@@ -31,7 +31,7 @@ Debug helpers: `?p=0.62` jumps to a scroll position (no smooth scroll), `&debug`
 
 * **At rest** each frame shows a static **thumbnail** (`public/thumbs/<id>.jpg`, 16:9, ~1600×900).
 * **On hover** (desktop) a silent 3–4 s **preview loop** (`public/previews/<id>.mp4`) fades in and plays inside the frame; it stops and rewinds when you move away. On touch screens the frame in view plays instead. Data-saver / *reduced motion* → stills only.
-* **On click** the project modal opens and the full **Vimeo** video starts straight away, with sound (it's a user click, so browsers allow it). Set `AUTOPLAY_ON_OPEN = false` in `src/config.js` if you'd rather show a Play button first.
+* **On click** a full-width theatre player opens over a blurred, darkened copy of the thumbnail and the full **Vimeo** video starts straight away, with sound (it's a user click, so browsers allow it). Close button top right, Esc also closes.
 
 ids: `besi`, `technagon`, `gallus-one`, `stabl`, `qatm`, `molto-luce`. Every file is optional — a missing thumbnail falls back to the loop's first frame, a missing loop to the wireframe sculpture.
 
